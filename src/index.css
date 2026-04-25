@@ -1,11 +1,76 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-accent: #2563eb;
-  --color-accent-light: #3b82f6;
-  --color-marked: #dcfce7;
-  --color-marked-border: #22c55e;
-  --color-bingo: #fbbf24;
+  /* Pixel Arcade palette */
+  --color-primary: #ff2d95;
+  --color-primary-light: #ff6db6;
+  --color-primary-dark: #b8005e;
+  --color-accent: #00f0ff;
+  --color-accent-light: #66f7ff;
+  --color-highlight: #ffe600;
+  --color-highlight-dark: #b8a600;
+  --color-marked: #39ff14;
+  --color-marked-border: #2bcc0e;
+  --color-winning: #ffe600;
+  --color-winning-border: #ffcc00;
+  --color-surface: #12123a;
+  --color-surface-dim: #0a0a2e;
+  --color-text: #e0e0ff;
+  --color-text-muted: #8888bb;
+  --color-neon-green: #39ff14;
+  --color-neon-pink: #ff2d95;
+  --color-neon-blue: #00f0ff;
+  --color-neon-yellow: #ffe600;
+  --font-display: "Press Start 2P", monospace;
+  --font-body: "VT323", monospace;
+}
+
+/* Keyframes — pixel-snappy timing */
+@keyframes pop {
+  0% { transform: scale(0.9); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 6px #ffe600, 0 0 12px #ffe60066; }
+  50% { box-shadow: 0 0 14px #ffe600, 0 0 28px #ffe60099; }
+}
+
+@keyframes float-in {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes confetti-text {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes neon-flicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { text-shadow: 0 0 7px #ff2d95, 0 0 20px #ff2d95, 0 0 40px #ff2d95; }
+  20%, 24%, 55% { text-shadow: none; }
+}
+
+@keyframes scanline-scroll {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 4px; }
 }
 
 html,
@@ -16,6 +81,33 @@ body,
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   -webkit-tap-highlight-color: transparent;
+  background: #0a0a2e;
+  color: #e0e0ff;
+}
+
+/* Scanline overlay */
+#root::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.04) 2px,
+    rgba(0, 0, 0, 0.04) 4px
+  );
+  animation: scanline-scroll 0.3s linear infinite;
+}
+
+/* Pixel grid background pattern */
+.pixel-grid {
+  background-image:
+    linear-gradient(rgba(57, 255, 20, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 255, 20, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
 }

@@ -34,13 +34,17 @@ export function generateBoard(): BingoSquareData[] {
         text: FREE_SPACE,
         isMarked: true,
         isFreeSpace: true,
+        emoji: '⭐',
       });
     } else {
+      const q = shuffledQuestions[questionIndex];
       board.push({
         id: i,
-        text: shuffledQuestions[questionIndex],
+        text: q.text,
         isMarked: false,
         isFreeSpace: false,
+        emoji: q.emoji,
+        socialPrompt: q.socialPrompt,
       });
       questionIndex++;
     }
@@ -104,7 +108,33 @@ function getWinningLines(): BingoLine[] {
 /**
  * Check if there's a bingo and return the winning line(s)
  */
-export function checkBingo(board: BingoSquareData[]): BingoLine | null {
+export function checkBingo(board: BingoSquareData[], mode: string = 'classic'): BingoLine | null {
+  if (mode === 'four-corners') {
+    const corners = [0, 4, 20, 24];
+    if (corners.every((idx) => board[idx].isMarked)) {
+      return { type: 'corners', index: 0, squares: corners };
+    }
+    return null;
+  }
+
+  if (mode === 'blackout') {
+    if (board.every((sq) => sq.isMarked)) {
+      return { type: 'row', index: -1, squares: board.map((_, i) => i) };
+    }
+    return null;
+  }
+
+  if (mode === 'x-pattern') {
+    const diag1 = [0, 6, 12, 18, 24];
+    const diag2 = [4, 8, 12, 16, 20];
+    const xSquares = [...new Set([...diag1, ...diag2])];
+    if (xSquares.every((idx) => board[idx].isMarked)) {
+      return { type: 'diagonal', index: -1, squares: xSquares };
+    }
+    return null;
+  }
+
+  // Classic: any row, column, or diagonal
   const lines = getWinningLines();
 
   for (const line of lines) {

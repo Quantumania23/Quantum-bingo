@@ -7,8 +7,11 @@ function App() {
   const {
     gameState,
     board,
+    winningLine,
     winningSquareIds,
     showBingoModal,
+    elapsedMinutes,
+    gameMode,
     startGame,
     handleSquareClick,
     resetGame,
@@ -25,11 +28,17 @@ function App() {
         board={board}
         winningSquareIds={winningSquareIds}
         hasBingo={gameState === 'bingo'}
+        gameMode={gameMode}
         onSquareClick={handleSquareClick}
         onReset={resetGame}
       />
       {showBingoModal && (
-        <BingoModal onDismiss={dismissModal} />
+        <BingoModal
+          onDismiss={dismissModal}
+          onNewGame={resetGame}
+          winningLine={winningLine}
+          elapsedMinutes={elapsedMinutes}
+        />
       )}
     </>
   );

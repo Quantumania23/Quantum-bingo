@@ -13,23 +13,27 @@ export interface BingoGameState {
   winningLine: BingoLine | null;
   winningSquareIds: Set<number>;
   showBingoModal: boolean;
+  elapsedMinutes: number;
+  gameMode: string;
 }
 
 export interface BingoGameActions {
-  startGame: () => void;
+  startGame: (mode?: string) => void;
   handleSquareClick: (squareId: number) => void;
   resetGame: () => void;
   dismissModal: () => void;
 }
 
 const STORAGE_KEY = 'bingo-game-state';
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 interface StoredGameData {
   version: number;
   gameState: GameState;
   board: BingoSquareData[];
   winningLine: BingoLine | null;
+  gameStartTime: number | null;
+  gameMode: string;
 }
 
 function validateStoredData(data: unknown): data is StoredGameData {
@@ -84,7 +88,7 @@ function validateStoredData(data: unknown): data is StoredGameData {
   return true;
 }
 
-function loadGameState(): Pick<BingoGameState, 'gameState' | 'board' | 'winningLine'> | null {
+function loadGameState(): Pick<BingoGameState, 'gameState' | 'board' | 'winningLine' | 'gameMode'> & { gameStartTime: number | null } | null {
   // SSR guard
   if (typeof window === 'undefined') {
     return null;
@@ -103,6 +107,8 @@ function loadGameState(): Pick<BingoGameState, 'gameState' | 'board' | 'winningL
         gameState: parsed.gameState,
         board: parsed.board,
         winningLine: parsed.winningLine,
+        gameStartTime: parsed.gameStartTime ?? null,
+        gameMode: parsed.gameMode ?? 'classic',
       };
     } else {
       console.warn('Invalid game state data in localStorage, clearing...');
@@ -118,7 +124,7 @@ function loadGameState(): Pick<BingoGameState, 'gameState' | 'board' | 'winningL
   return null;
 }
 
-function saveGameState(gameState: GameState, board: BingoSquareData[], winningLine: BingoLine | null): void {
+function saveGameState(gameState: GameState, board: BingoSquareData[], winningLine: BingoLine | null, gameStartTime: number | null, gameMode: string): void {
   // SSR guard
   if (typeof window === 'undefined') {
     return;
@@ -130,6 +136,8 @@ function saveGameState(gameState: GameState, board: BingoSquareData[], winningLi
       gameState,
       board,
       winningLine,
+      gameStartTime,
+      gameMode,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (error) {
@@ -150,6 +158,13 @@ export function useBingoGame(): BingoGameState & BingoGameActions {
     () => loadedState?.winningLine || null
   );
   const [showBingoModal, setShowBingoModal] = useState(false);
+  const [gameStartTime, setGameStartTime] = useState<number | null>(
+    () => loadedState?.gameStartTime ?? null
+  );
+  const [elapsedMinutes, setElapsedMinutes] = useState(0);
+  const [gameMode, setGameMode] = useState<string>(
+    () => loadedState?.gameMode ?? 'classic'
+  );
 
   const winningSquareIds = useMemo(
     () => getWinningSquareIds(winningLine),
@@ -158,12 +173,14 @@ export function useBingoGame(): BingoGameState & BingoGameActions {
 
   // Save game state to localStorage whenever it changes
   useEffect(() => {
-    saveGameState(gameState, board, winningLine);
-  }, [gameState, board, winningLine]);
+    saveGameState(gameState, board, winningLine, gameStartTime, gameMode);
+  }, [gameState, board, winningLine, gameStartTime, gameMode]);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((mode: string = 'classic') => {
+    setGameMode(mode);
     setBoard(generateBoard());
     setWinningLine(null);
+    setGameStartTime(Date.now());
     setGameState('playing');
   }, []);
 
@@ -172,25 +189,29 @@ export function useBingoGame(): BingoGameState & BingoGameActions {
       const newBoard = toggleSquare(currentBoard, squareId);
       
       // Check for bingo after toggling
-      const bingo = checkBingo(newBoard);
+      const bingo = checkBingo(newBoard, gameMode);
       if (bingo && !winningLine) {
         // Schedule state updates to avoid synchronous setState in effect
         queueMicrotask(() => {
           setWinningLine(bingo);
           setGameState('bingo');
           setShowBingoModal(true);
+          if (gameStartTime) {
+            setElapsedMinutes(Math.round((Date.now() - gameStartTime) / 60000));
+          }
         });
       }
       
       return newBoard;
     });
-  }, [winningLine]);
+  }, [winningLine, gameStartTime, gameMode]);
 
   const resetGame = useCallback(() => {
     setGameState('start');
     setBoard([]);
     setWinningLine(null);
     setShowBingoModal(false);
+    setGameStartTime(null);
   }, []);
 
   const dismissModal = useCallback(() => {
@@ -203,6 +224,8 @@ export function useBingoGame(): BingoGameState & BingoGameActions {
     winningLine,
     winningSquareIds,
     showBingoModal,
+    elapsedMinutes,
+    gameMode,
     startGame,
     handleSquareClick,
     resetGame,

@@ -55,8 +55,9 @@ describe('bingoLogic', () => {
     it('should only have text from the questions pool', () => {
       const board = generateBoard();
       const texts = board.filter((s) => !s.isFreeSpace).map((s) => s.text);
+      const questionTexts = questions.map((q) => q.text);
       texts.forEach((text) => {
-        expect(questions).toContain(text);
+        expect(questionTexts).toContain(text);
       });
     });
 
